@@ -10,19 +10,20 @@ jobs:
 
       - name: Download Godot 4.6.3 & Export Templates
         run: |
-          wget -q https://github.com
-          wget -q https://github.com
-          unzip -q Godot_v4.6.3-stable_linux.x86_64.zip
-          mv Godot_v4.6.3-stable_linux.x86_64 godot
+          VER="4.6.3-stable"
+          BASE="https://github.com{VER}"
+          wget -q "${BASE}/Godot_v${VER}_linux.x86_64.zip"
+          wget -q "${BASE}/Godot_v${VER}_export_templates.tpz"
+          unzip -q "Godot_v${VER}_linux.x86_64.zip"
+          mv "Godot_v${VER}_linux.x86_64" godot
           chmod +x godot
           mkdir -p ~/.local/share/godot/export_templates/4.6.3.stable
-          unzip -q Godot_v4.6.3-stable_export_templates.tpz
+          unzip -q "Godot_v${VER}_export_templates.tpz"
           mv templates/* ~/.local/share/godot/export_templates/4.6.3.stable/
 
-      - name: Ensure Web Export Preset Exists
+      - name: Create Web Export Preset
         run: |
-          if [ ! -f export_presets.cfg ]; then
-            cat << 'EOF' > export_presets.cfg
+          cat << 'EOF' > export_presets.cfg
           [preset.0]
           name="Web"
           platform="Web"
@@ -53,7 +54,6 @@ jobs:
           html/experimental_virtual_keyboard=false
           progressive_web_app/enabled=false
           EOF
-          fi
 
       - name: Export HTML5
         run: |
