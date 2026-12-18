@@ -74,12 +74,15 @@ jobs:
               pck_b64 = base64.b64encode(f.read()).decode("ascii")
 
           loader_patch = f"""<script>
+          try {{ Object.defineProperty(window, 'indexedDB', {{ value: null }}); }} catch (e) {{}}
           const _b64ToBuf = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+          const _wasmBuf = _b64ToBuf("{wasm_b64}");
+          const _pckBuf = _b64ToBuf("{pck_b64}");
           const _origFetch = window.fetch;
           window.fetch = async (url, opts) => {{
             const s = String(url);
-            if (s.endsWith('index.wasm')) return new Response(_b64ToBuf("{wasm_b64}"), {{ headers: {{ 'Content-Type': 'application/wasm' }} }});
-            if (s.endsWith('index.pck')) return new Response(_b64ToBuf("{pck_b64}"), {{ headers: {{ 'Content-Type': 'application/octet-stream' }} }});
+            if (s.endsWith('index.wasm')) return new Response(_wasmBuf.slice(0), {{ headers: {{ 'Content-Type': 'application/wasm' }} }});
+            if (s.endsWith('index.pck')) return new Response(_pckBuf.slice(0), {{ headers: {{ 'Content-Type': 'application/octet-stream' }} }});
             return _origFetch(url, opts);
           }};
           </script>
