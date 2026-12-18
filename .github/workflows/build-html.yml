@@ -11,9 +11,10 @@ jobs:
       - name: Download Godot 4.6.3 & Export Templates
         run: |
           VER="4.6.3-stable"
-          BASE="https://github.com{VER}"
-          wget -q "${BASE}/Godot_v${VER}_linux.x86_64.zip"
-          wget -q "${BASE}/Godot_v${VER}_export_templates.tpz"
+          HOST="https://github.com"
+          REPO="godotengine/godot/releases/download"
+          wget -q "${HOST}/${REPO}/${VER}/Godot_v${VER}_linux.x86_64.zip"
+          wget -q "${HOST}/${REPO}/${VER}/Godot_v${VER}_export_templates.tpz"
           unzip -q "Godot_v${VER}_linux.x86_64.zip"
           mv "Godot_v${VER}_linux.x86_64" godot
           chmod +x godot
