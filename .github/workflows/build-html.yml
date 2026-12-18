@@ -56,14 +56,43 @@ jobs:
           progressive_web_app/enabled=false
           EOF
 
-      - name: Export HTML5
+           - name: Export & Bundle Single-File HTML
         run: |
           mkdir -p build/web
           ./godot --headless --import
           ./godot --headless --export-release "Web" build/web/index.html
+          python3 - << 'EOF'
+          import base64
 
-      - name: Upload HTML Zip
+          with open("build/web/index.html", "r", encoding="utf-8") as f:
+              html = f.read()
+          with open("build/web/index.js", "r", encoding="utf-8") as f:
+              js = f.read()
+          with open("build/web/index.wasm", "rb") as f:
+              wasm_b64 = base64.b64encode(f.read()).decode("ascii")
+          with open("build/web/index.pck", "rb") as f:
+              pck_b64 = base64.b64encode(f.read()).decode("ascii")
+
+          loader_patch = f"""<script>
+          const _b64ToBuf = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+          const _origFetch = window.fetch;
+          window.fetch = async (url, opts) => {{
+            const s = String(url);
+            if (s.endsWith('index.wasm')) return new Response(_b64ToBuf("{wasm_b64}"), {{ headers: {{ 'Content-Type': 'application/wasm' }} }});
+            if (s.endsWith('index.pck')) return new Response(_b64ToBuf("{pck_b64}"), {{ headers: {{ 'Content-Type': 'application/octet-stream' }} }});
+            return _origFetch(url, opts);
+          }};
+          </script>
+          <script>{js}</script>"""
+
+          html = html.replace('<script src="index.js"></script>', loader_patch)
+          with open("build/web/game-offline.html", "w", encoding="utf-8") as f:
+              f.write(html)
+          EOF
+
+      - name: Upload Offline HTML
         uses: actions/upload-artifact@v4
         with:
-          name: godot-html-game
-          path: build/web
+          name: godot-offline-game
+          path: build/web/game-offline.html
+
