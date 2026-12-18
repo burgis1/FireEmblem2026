@@ -1,0 +1,68 @@
+name: Build HTML
+on: [workflow_dispatch]
+
+jobs:
+  export-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.6.3 & Export Templates
+        run: |
+          wget -q https://github.com
+          wget -q https://github.com
+          unzip -q Godot_v4.6.3-stable_linux.x86_64.zip
+          mv Godot_v4.6.3-stable_linux.x86_64 godot
+          chmod +x godot
+          mkdir -p ~/.local/share/godot/export_templates/4.6.3.stable
+          unzip -q Godot_v4.6.3-stable_export_templates.tpz
+          mv templates/* ~/.local/share/godot/export_templates/4.6.3.stable/
+
+      - name: Ensure Web Export Preset Exists
+        run: |
+          if [ ! -f export_presets.cfg ]; then
+            cat << 'EOF' > export_presets.cfg
+          [preset.0]
+          name="Web"
+          platform="Web"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/web/index.html"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          variant/extensions_support=false
+          variant/thread_support=false
+          vram_texture_compression/for_desktop=true
+          vram_texture_compression/for_mobile=false
+          html/export_icon=true
+          html/custom_html_shell=""
+          html/head_include=""
+          html/canvas_resize_policy=2
+          html/focus_canvas_on_start=true
+          html/experimental_virtual_keyboard=false
+          progressive_web_app/enabled=false
+          EOF
+          fi
+
+      - name: Export HTML5
+        run: |
+          mkdir -p build/web
+          ./godot --headless --import
+          ./godot --headless --export-release "Web" build/web/index.html
+
+      - name: Upload HTML Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-html-game
+          path: build/web
