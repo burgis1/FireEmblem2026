@@ -56,12 +56,12 @@ jobs:
           progressive_web_app/enabled=false
           EOF
 
-           - name: Export & Bundle Single-File HTML
+      - name: Export & Bundle Single-File HTML
         run: |
           mkdir -p build/web
           ./godot --headless --import
           ./godot --headless --export-release "Web" build/web/index.html
-          python3 - << 'EOF'
+          cat << 'EOF' > pack.py
           import base64
 
           with open("build/web/index.html", "r", encoding="utf-8") as f:
@@ -89,10 +89,10 @@ jobs:
           with open("build/web/game-offline.html", "w", encoding="utf-8") as f:
               f.write(html)
           EOF
+          python3 pack.py
 
       - name: Upload Offline HTML
         uses: actions/upload-artifact@v4
         with:
           name: godot-offline-game
           path: build/web/game-offline.html
-
